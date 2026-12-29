@@ -58,7 +58,7 @@
   });
 
   add("mri-bung-chau", {
-    apDungNhom: ["MRI|Bụng", "MRI|Chậu"],
+    apDungNhom: ["MRI|Bụng", "MRI|Chậu", "MRI|Sản khoa"],
     ten: "Bảng kiểm Kỹ thuật MRI Bụng – Tiểu khung", vung: "Bụng - Chậu",
     cacBuoc: [
       { buoc: 1, tieuDe: "Hành chính & chỉ định", noiDung: "Đối chiếu người bệnh – chỉ định; xác định cơ quan khảo sát (gan mật, tụy, thận, tiền liệt tuyến, tử cung – buồng trứng, trực tràng, đường rò) để chọn protocol." },
@@ -95,6 +95,20 @@
       { buoc: 4, tieuDe: "Tư thế & cuộn thu", noiDung: "Nằm sấp trên Breast coil, hai vú thả tự do vào hai hốc, không bị gấp nếp; hai tay để dọc thân hoặc lên đầu; đệm ngực/đầu cho dễ chịu để giữ yên suốt thời gian chụp." },
       { buoc: 5, tieuDe: "Thực hiện protocol", noiDung: "T2/STIR, DWI; động học T1 xóa mỡ trước tiêm và nhiều thì sau tiêm (không thay đổi thông số giữa các thì); túi ngực: chuỗi silicone-only/silicone-suppressed theo protocol." },
       { buoc: 6, tieuDe: "Hậu xử lý & lưu PACS", noiDung: "Ảnh trừ (subtraction), MIP, đường cong động học; kiểm tra không xảo ảnh di động giữa các thì. " + MRI_END }
+    ]
+  });
+
+  add("mri-tim-nguc-mach", {
+    apDungNhom: ["MRI|Tim mạch", "MRI|Lồng ngực", "MRI|Mạch máu (MRA)", "MRI|Toàn thân"],
+    ten: "Bảng kiểm Kỹ thuật MRI Tim – Lồng ngực – Mạch máu (MRA) – Toàn thân", vung: "Tim - Ngực - Mạch máu",
+    cacBuoc: [
+      { buoc: 1, tieuDe: "Hành chính & chỉ định", noiDung: "Đối chiếu người bệnh – phiếu chỉ định; xác định câu hỏi lâm sàng (chức năng tim, sống còn cơ tim, hẹp – tắc mạch, khối trung thất, tầm soát toàn thân) để chọn đúng protocol." },
+      { buoc: 2, tieuDe: "Sàng lọc an toàn MRI", noiDung: MRI_SAFETY + " Tim mạch: xác nhận van tim, stent, máy tạo nhịp/ICD là MR Conditional và điều kiện chụp." },
+      { buoc: 3, tieuDe: "Đường truyền & thuốc", noiDung: "Kiểm tra eGFR, dị ứng; kim luồn 18–20G (MRA, tưới máu); nối máy tiêm, đuổi khí. Stress perfusion: chuẩn bị thuốc gắng sức theo y lệnh, theo dõi huyết áp – nhịp tim, có bác sĩ tại chỗ." },
+      { buoc: 4, tieuDe: "Đồng bộ ECG & hô hấp", noiDung: "Tim: dán điện cực ECG tương thích MRI đúng vị trí, kiểm tra sóng R rõ; tập nín thở cuối thì thở ra. Ngực/bụng: đai hô hấp hoặc nín thở theo khẩu lệnh." },
+      { buoc: 5, tieuDe: "Tư thế & cuộn thu", noiDung: "Nằm ngửa; coil ngực/tim hoặc body array phủ đúng vùng; MRA ngoại biên/toàn thân: nhiều trạm, cố định chi, chồng lấp giữa các trạm." },
+      { buoc: 6, tieuDe: "Đặt lát cắt & định thì", noiDung: "Tim: lần lượt các trục 2 buồng – 4 buồng – trục ngắn – 3 buồng. MRA: định thì bằng bolus tracking/test bolus hoặc động học; chụp mask trước tiêm khi cần trừ nền." },
+      { buoc: 7, tieuDe: "Kiểm tra chất lượng & lưu PACS", noiDung: MRI_END + " MRA: dựng MIP/VR; tim: kiểm tra đủ lát trục ngắn từ đáy đến mỏm." }
     ]
   });
 

@@ -293,3 +293,55 @@ body.vpi-live .user-chip::after { content: ""; position: absolute; right: 2px; b
 .beam-head b { flex: 1 1 auto; }
 .beam-admin { display: flex; gap: 4px; flex-wrap: wrap; }
 .beam-imgs { padding: 10px 12px 12px; }
+/* =====================================================================
+   CỬA SỔ XEM CHI TIẾT — TỐI ƯU BỐ CỤC
+   ===================================================================== */
+/* Thanh điều hướng nhanh giữa các phần (dính đầu khi cuộn) */
+.detail-quicknav { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: 10px 0 14px; padding: 8px 2px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line); }
+.detail-quicknav::-webkit-scrollbar { display: none; }
+.detail-quicknav button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px;
+  padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.detail-quicknav button b { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 11px; }
+.detail-quicknav button:hover { border-color: var(--brand); color: var(--brand-dark); }
+.learning-step-card { scroll-margin-top: 64px; }
+
+/* Nguồn tài liệu & cảnh báo: gọn hơn */
+.main-detail-content .source-links-box { padding: 8px 10px; gap: 6px; }
+.main-detail-content .source-links-box .title { font-size: 11.5px; width: 100%; }
+.main-detail-content .btn-source-link { padding: 5px 10px; font-size: 12px; }
+.main-detail-content .clinical-alert-box .alert-body-content ul { margin: 4px 0 0; padding-left: 18px; }
+.main-detail-content .clinical-alert-box .alert-body-content li { margin-bottom: 3px; font-size: 13px; line-height: 1.45; }
+@media (min-width: 1100px) {
+  .main-detail-content .clinical-alert-box .alert-body-content ul { columns: 2; column-gap: 26px; }
+  .main-detail-content .clinical-alert-box .alert-body-content li { break-inside: avoid; }
+}
+
+/* Bảng chuỗi xung: cột đầu cố định khi cuộn ngang, chữ gọn */
+.main-detail-content .ref-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; }
+.main-detail-content .ref-table { font-size: 12.5px; }
+.main-detail-content .ref-table th, .main-detail-content .ref-table td { white-space: nowrap; padding: 6px 8px; }
+.main-detail-content .ref-table td:first-child, .main-detail-content .ref-table th:first-child { position: sticky; left: 0; z-index: 1;
+  background: var(--surface); white-space: normal; min-width: 150px; max-width: 220px; font-weight: 600; box-shadow: 1px 0 0 var(--line); }
+.main-detail-content .ref-table thead th:first-child { background: var(--surface-2); }
+
+/* Thẻ mặt phẳng: 2 cột (nội dung | sơ đồ + ảnh định vị) */
+.plane-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr); gap: 10px; padding: 0 12px 12px; align-items: start; }
+.plane-body .plane-rules { padding: 10px 0 0; }
+.plane-body .plane-rules > div { grid-template-columns: 112px 1fr; }
+.plane-visual { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.plane-visual .plane-imgs { padding: 0; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.plane-schema { margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); color: var(--text); cursor: zoom-in; }
+.plane-schema svg { display: block; width: 100%; height: auto; }
+.plane-schema figcaption { padding: 3px 8px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--line); background: var(--surface-2); }
+.plane-schema.zoom { position: fixed; inset: 6vh 6vw; z-index: 9000; cursor: zoom-out; box-shadow: 0 20px 60px rgba(0,0,0,.45); display: flex; flex-direction: column; }
+.plane-schema.zoom svg { flex: 1; height: 100%; }
+.plane-src-link { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  text-decoration: none; color: var(--c-mri); background: var(--c-mri-wash); border: 1px solid var(--c-mri-border); }
+.plane-src-link:hover { filter: brightness(.97); }
+@media (max-width: 760px) {
+  .plane-body { grid-template-columns: 1fr; }
+  .plane-visual { flex-direction: row; flex-wrap: wrap; }
+  .plane-schema { flex: 1 1 100%; max-width: 360px; }
+}

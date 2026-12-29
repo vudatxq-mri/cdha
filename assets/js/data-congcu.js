@@ -66,26 +66,24 @@ window.SOTAY_CONGCU = {
     var lieuBapMl = 0.5;
     var moTa = "";
 
+    // Liều tiêm bắp theo Thông tư 51/2017/TT-BYT, Phụ lục III, mục IV.1 (ống 1 mg = 1 ml).
+    // Thông tư ghi mốc: <10 kg, khoảng 10 kg, khoảng 20 kg, >30 kg. Cân nặng nằm giữa hai mốc lấy theo mốc dưới.
     if (w < 10) {
-      lieuBapMg = 0.1;
-      lieuBapMl = 0.1;
-      moTa = "0.1 ml (1/10 ống 1mg/1ml) tiêm bắp đùi trước ngoài bằng bơm tiêm 1ml";
-    } else if (w < 20) {
-      lieuBapMg = 0.15;
-      lieuBapMl = 0.15;
-      moTa = "0.15 ml (khoảng 1/7 ống) tiêm bắp đùi bằng bơm tiêm 1ml";
-    } else if (w < 30) {
       lieuBapMg = 0.2;
       lieuBapMl = 0.2;
-      moTa = "0.2 ml (1/5 ống) tiêm bắp đùi bằng bơm tiêm 1ml";
-    } else if (w < 50) {
+      moTa = "0.2 ml (1/5 ống 1mg/1ml) tiêm bắp mặt trước ngoài đùi bằng bơm tiêm 1ml. Nhắc lại mỗi 3-5 phút đến khi huyết áp và mạch ổn định";
+    } else if (w < 20) {
+      lieuBapMg = 0.25;
+      lieuBapMl = 0.25;
+      moTa = "0.25 ml (1/4 ống) tiêm bắp mặt trước ngoài đùi bằng bơm tiêm 1ml. Nhắc lại mỗi 3-5 phút đến khi huyết áp và mạch ổn định";
+    } else if (w <= 30) {
       lieuBapMg = 0.3;
       lieuBapMl = 0.3;
-      moTa = "0.3 ml (1/3 ống) tiêm bắp đùi bằng bơm tiêm 1ml hoặc 3ml";
+      moTa = "0.3 ml (1/3 ống) tiêm bắp mặt trước ngoài đùi bằng bơm tiêm 1ml. Nhắc lại mỗi 3-5 phút đến khi huyết áp và mạch ổn định";
     } else {
       lieuBapMg = 0.5;
       lieuBapMl = 0.5;
-      moTa = "1/2 ống (0.5 ml = 0.5 mg) tiêm bắp sâu mặt trước ngoài đùi. Nhắc lại sau 3-5 phút nếu huyết áp chưa lên";
+      moTa = "0.5 ml (1/2 ống = 0.5 mg) tiêm bắp sâu mặt trước ngoài đùi; người lớn 0.5 - 1 ml (1/2 - 1 ống). Nhắc lại mỗi 3-5 phút đến khi huyết áp và mạch ổn định";
     }
 
     // Liều truyền tĩnh mạch duy trì: 0.1 ug/kg/phút

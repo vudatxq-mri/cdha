@@ -826,6 +826,7 @@
 
     // Thanh công cụ chỉnh sửa (chỉ hiện với Admin — do ui-admin.js xử lý)
     if (window.VPI_UI && window.VPI_UI.onDetailRendered) window.VPI_UI.onDetailRendered(itemId, mainPanel);
+    bindDetailExtras(mainPanel);
 
     // Tự động chuyển tab chi tiết và cuộn mượt trên Mobile khi người dùng chọn bài
     if (window.innerWidth <= 768 && updateHash !== false) {
@@ -873,29 +874,131 @@
   }
   function safeImg(u) { return window.VPI_UI ? window.VPI_UI.safeImgUrl(u) : u; }
 
-  /* Các thẻ mặt phẳng (nội dung + ảnh ngay bên dưới) — dùng cho bài kỹ thuật và Protocol BV Vĩnh Phúc VPI */
-  function renderPlanesInner(planes, planesShared, isAdminView, isMRI) {
-    var h = (planesShared ? '<p class="s4-src">📐 Nguồn: MRI Master (<a href="https://mrimaster.com/planning/" target="_blank" rel="noopener">mrimaster.com ↗</a>) & GE Healthcare VPI' + (isAdminView ? ' — <i>dữ liệu dùng chung; Admin sửa/thêm ảnh sẽ tạo bản riêng cho bài này.</i>' : '') + '</p>' : '') +
+  /* Nhóm vùng giải phẫu của bài (dùng để vẽ sơ đồ định vị) */
+  function famOf(item) {
+    if (item && item.hoPhan) return item.hoPhan;
+    var t = (((item && item.nhom) || "") + " " + ((item && item.ten) || "")).toLowerCase();
+    if (/tim mạch|cơ tim/.test(t)) return "cardiac";
+    if (/mra|mrv|mạch máu/.test(t)) return "mra";
+    if (/tuyến yên|xoang hang/.test(t)) return "pituitary";
+    if (/hốc mắt/.test(t)) return "orbit";
+    if (/cột sống|tủy sống/.test(t)) return "spine";
+    if (/sọ|não|đột quỵ|động kinh|myelin/.test(t)) return "brain";
+    if (/mặt|cổ|xoang|thanh quản|tai|thái dương/.test(t)) return "neck";
+    if (/vú/.test(t)) return "breast";
+    if (/gối/.test(t)) return "knee";
+    if (/vai/.test(t)) return "shoulder";
+    if (/háng/.test(t)) return "hip";
+    if (/cổ chân|bàn chân/.test(t)) return "foot";
+    if (/cổ tay|bàn tay|ngón/.test(t)) return "hand";
+    if (/khuỷu/.test(t)) return "elbow";
+    if (/chi|khớp|xương/.test(t)) return "limb";
+    if (/tiền liệt/.test(t)) return "prostate";
+    if (/trực tràng|hậu môn/.test(t)) return "anorectal";
+    if (/chậu|tử cung|buồng trứng|bàng quang/.test(t)) return "pelvis";
+    if (/mật|mrcp/.test(t)) return "mrcp";
+    if (/ngực/.test(t)) return "chest";
+    return "abdomen";
+  }
+  function planeKeyOf(p) {
+    if (p && p.soDo && p.soDo.mp) return p.soDo.mp;
+    var t = String((p && p.matPhang) || "").toLowerCase();
+    if (/trục ngắn|short/.test(t)) return "sax";
+    if (/4 buồng|4-ch/.test(t)) return "4ch";
+    if (/2 buồng|2-ch/.test(t)) return "2ch";
+    if (/3 buồng|lvot/.test(t)) return "3ch";
+    if (/coronal|đứng ngang/.test(t)) return "cor";
+    if (/sagittal|đứng dọc/.test(t)) return "sag";
+    if (/chếch|oblique/.test(t)) return "obl";
+    return "ax";
+  }
+
+  /* SƠ ĐỒ ĐỊNH VỊ do app tự vẽ (không phải ảnh người bệnh): ảnh tham chiếu + khối lát cắt của từng mặt phẳng */
+  var PLANE_VN = { ax: "Axial", cor: "Coronal", sag: "Sagittal", obl: "chếch", sax: "trục ngắn", "4ch": "4 buồng", "2ch": "2 buồng", "3ch": "3 buồng", flow: "dòng chảy" };
+  function planeDiagramSvg(ho, mp) {
+    var HEAD = { brain: 1, pituitary: 1, orbit: 1, temporal: 1, tmj: 1, neck: 1 };
+    var SPINE = { spine: 1, foramen: 1, plexus: 1, sij: 1 };
+    var JOINT = { knee: 1, shoulder: 1, hip: 1, foot: 1, hand: 1, elbow: 1, limb: 1, "pelvis-msk": 1 };
+    var group = HEAD[ho] ? "head" : SPINE[ho] ? "spine" : JOINT[ho] ? "joint" : (ho === "cardiac" ? "heart" : "trunk");
+    var ref = mp === "ax" ? (group === "joint" ? "cor" : "sag")
+      : mp === "cor" ? ((group === "joint" || ho === "orbit") ? "ax" : "sag")
+      : mp === "sag" ? ((group === "spine" || group === "trunk") ? "cor" : "ax")
+      : mp === "obl" ? "ax" : "4ch";
+    var C = "#4f46e5", SIL = 'fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"';
+    function E(cx, cy, rx, ry, a) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" ' + (a || SIL) + '/>'; }
+    function Rr(x, y, w, h, r, a) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" ' + (a || SIL) + '/>'; }
+    var sil = "", box = { x: 60, y: 30, w: 120, h: 120 }, i;
+    if (group === "head") {
+      if (ref === "sag") { sil = E(120, 92, 72, 62) + '<path d="M48 100 q-10 10 -4 22 l10 2" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>' + E(124, 84, 58, 44, 'fill="none" stroke="currentColor" stroke-opacity=".25"') + '<path d="M96 88 q28 -16 58 0" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/>'; box = { x: 56, y: 36, w: 132, h: 112 }; }
+      else if (ref === "ax") { sil = E(120, 92, 60, 72) + '<path d="M120 18 l-7 13 h14 z" ' + SIL + '/><line x1="120" y1="28" x2="120" y2="160" stroke="currentColor" stroke-opacity=".2"/>' + (ho === "orbit" ? E(98, 52, 10, 8) + E(142, 52, 10, 8) : ""); box = { x: 68, y: 30, w: 104, h: 124 }; }
+      else { sil = E(120, 90, 62, 70) + '<line x1="120" y1="24" x2="120" y2="156" stroke="currentColor" stroke-opacity=".25"/>'; box = { x: 66, y: 28, w: 108, h: 120 }; }
+    } else if (group === "spine") {
+      if (ref === "ax") { sil = E(120, 96, 34, 26) + '<circle cx="120" cy="138" r="14" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>'; box = { x: 80, y: 60, w: 80, h: 100 }; }
+      else { for (i = 0; i < 8; i++) sil += Rr(102 + (ref === "sag" ? Math.round(Math.sin(i / 2.2) * 8) : 0), 18 + i * 19, 36, 15, 4); sil += '<line x1="120" y1="14" x2="120" y2="172" stroke="currentColor" stroke-opacity=".25"/>'; box = { x: 84, y: 16, w: 72, h: 156 }; }
+    } else if (group === "joint") {
+      if (ref === "ax") { sil = E(120, 92, 56, 48) + '<circle cx="120" cy="92" r="16" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/>'; box = { x: 64, y: 44, w: 112, h: 96 }; }
+      else { sil = Rr(100, 12, 40, 72, 14) + Rr(104, 96, 32, 76, 12) + '<path d="M100 84 q20 12 40 0" fill="none" stroke="currentColor" stroke-opacity=".4"/>'; box = { x: 74, y: 40, w: 92, h: 104 }; }
+    } else if (group === "heart") {
+      sil = '<path d="M120 40 C150 20 196 40 186 88 C178 128 140 150 120 164 C100 150 62 128 54 88 C44 40 90 20 120 40 Z" ' + SIL + '/><line x1="86" y1="60" x2="148" y2="150" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 3"/>';
+      box = { x: 70, y: 46, w: 104, h: 104 };
+    } else {
+      if (ref === "ax") { sil = E(120, 96, 86, 54) + '<circle cx="120" cy="134" r="10" fill="none" stroke="currentColor" stroke-opacity=".4"/>'; box = { x: 40, y: 50, w: 160, h: 96 }; }
+      else if (ref === "cor") { sil = Rr(62, 14, 116, 156, 40) + '<line x1="120" y1="14" x2="120" y2="170" stroke="currentColor" stroke-opacity=".2"/>'; box = { x: 70, y: 40, w: 100, h: 110 }; }
+      else { sil = '<path d="M90 14 q-24 40 -18 90 q4 40 24 66 h44 q8 -40 6 -78 q-2 -50 -12 -78 z" ' + SIL + '/>'; box = { x: 74, y: 40, w: 84, h: 110 }; }
+    }
+    var vertical = (mp === "cor" && ref === "sag") || (mp === "sag") || (mp === "obl");
+    var angle = 0;
+    if (ho === "brain" && (mp === "ax" || mp === "cor")) angle = -10;
+    if (ho === "knee" && mp === "sag") angle = 15;
+    if (ho === "shoulder" && (mp === "cor" || mp === "sag")) angle = 25;
+    if (mp === "obl") angle = ho === "foramen" ? 45 : 35;
+    if (ho === "sij" && (mp === "cor" || mp === "ax")) angle = -25;
+    if (group === "heart") { angle = mp === "sax" ? 56 : (mp === "4ch" ? -10 : (mp === "2ch" ? 80 : 20)); vertical = mp !== "4ch"; }
+    var n = 7, lines = "", cx = box.x + box.w / 2, cy = box.y + box.h / 2, k, f;
+    for (k = 0; k < n; k++) {
+      f = k / (n - 1);
+      if (vertical) { var x = Math.round(box.x + 8 + f * (box.w - 16)); lines += '<line x1="' + x + '" y1="' + box.y + '" x2="' + x + '" y2="' + (box.y + box.h) + '"/>'; }
+      else { var y = Math.round(box.y + 8 + f * (box.h - 16)); lines += '<line x1="' + box.x + '" y1="' + y + '" x2="' + (box.x + box.w) + '" y2="' + y + '"/>'; }
+    }
+    var refName = ref === "sag" ? "Sagittal" : ref === "cor" ? "Coronal" : ref === "ax" ? "Axial" : "4 buồng";
+    if (group === "heart") refName = mp === "sax" ? "4 & 2 buồng" : mp === "4ch" ? "trục ngắn" : mp === "2ch" ? "4 buồng" : "trục ngắn đáy";
+    return '<svg class="plane-diagram" viewBox="0 0 240 204" role="img" aria-label="Sơ đồ đặt lát ' + (PLANE_VN[mp] || mp) + ' trên ảnh ' + refName + '">' +
+      '<rect x="0" y="0" width="240" height="204" rx="10" fill="var(--surface)"/>' + sil +
+      '<g transform="rotate(' + angle + ' ' + cx + ' ' + cy + ')"><rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" fill="' + C + '" fill-opacity=".10" stroke="' + C + '" stroke-width="1.5" stroke-dasharray="5 3"/>' +
+      '<g stroke="' + C + '" stroke-width="1.6" stroke-opacity=".85">' + lines + '</g></g>' +
+      '<text x="10" y="197" font-size="10.5" fill="currentColor" fill-opacity=".75">Trên ảnh ' + refName + ' → lát ' + (PLANE_VN[mp] || mp) + (angle && group !== "heart" ? " (nghiêng ~" + Math.abs(angle) + "°)" : "") + '</text></svg>';
+  }
+
+  /* Thẻ mặt phẳng: trái = nguyên tắc / phạm vi / mốc · phải = sơ đồ định vị + ảnh định vị thực tế (Admin thêm) */
+  function renderPlanesInner(planes, planesShared, isAdminView, isMRI, ho, srcUrl) {
+    var h = (planesShared ? '<p class="s4-src">📐 Hướng đặt cắt tham chiếu MRI Master (<a href="https://mrimaster.com/planning/" target="_blank" rel="noopener">mrimaster.com ↗</a>) & GE Healthcare VPI' + (isAdminView ? ' — <i>dữ liệu dùng chung; Admin sửa/thêm ảnh sẽ tạo bản riêng cho bài này.</i>' : '') + '</p>' : '') +
+      (srcUrl ? '<a class="plane-src-link" href="' + esc(srcUrl) + '" target="_blank" rel="noopener">🖼️ Xem ảnh định vị gốc của từng mặt phẳng (MRIMaster · HinhAnhHoc) ↗</a>' : '') +
       '<div class="plane-list" data-planes-shared="' + (planesShared ? "1" : "0") + '">';
     planes.forEach(function (p, idx) {
       var imgs = Array.isArray(p.hinhAnh) ? p.hinhAnh : [];
+      var mp = planeKeyOf(p), fam = (p.soDo && p.soDo.ho) || ho || "abdomen";
       h +=
         '<article class="plane-card" data-plane="' + idx + '">' +
           '<header class="plane-head"><span class="plane-no">' + (idx + 1) + '</span><b>Mặt phẳng ' + esc(p.matPhang || "") + '</b><span class="plane-admin"></span></header>' +
-          '<dl class="plane-rules">' +
-            (p.nguyenTac ? '<div><dt>Nguyên tắc</dt><dd>' + esc(p.nguyenTac) + '</dd></div>' : '') +
-            (p.phamVi ? '<div><dt>Phạm vi</dt><dd>' + esc(p.phamVi) + '</dd></div>' : '') +
-            (p.soDoGiaiPhau ? '<div><dt>📍 Mốc giải phẫu</dt><dd>' + esc(p.soDoGiaiPhau) + '</dd></div>' : '') +
-            (p.chongXaoAnh ? '<div class="warn"><dt>Chống xảo ảnh</dt><dd>' + esc(p.chongXaoAnh) + '</dd></div>' : '') +
-            (p.ghiChu ? '<div><dt>Ghi chú</dt><dd>' + esc(p.ghiChu) + '</dd></div>' : '') +
-          '</dl>' +
-          '<div class="plane-imgs">' +
-            imgs.map(function (im, j) {
-              var src = safeImg(im.src || im.url || "");
-              var cap = im.caption || im.chuThich || ("Ảnh minh họa " + (j + 1));
-              return src ? '<figure class="plane-img" data-idx="' + j + '" data-src="' + esc(src) + '" data-cap="' + esc(cap) + '"><img src="' + esc(src) + '" alt="' + esc(cap) + '" loading="lazy"><figcaption>' + esc(cap) + '</figcaption></figure>' : '';
-            }).join("") +
-            (imgs.length ? '' : '<div class="plane-noimg admin-only">Chưa có ảnh minh họa cho mặt phẳng này — bấm 📷 / 🖼️ để thêm.</div>') +
+          '<div class="plane-body">' +
+            '<dl class="plane-rules">' +
+              (p.nguyenTac ? '<div><dt>Nguyên tắc</dt><dd>' + esc(p.nguyenTac) + '</dd></div>' : '') +
+              (p.phamVi ? '<div><dt>Phạm vi</dt><dd>' + esc(p.phamVi) + '</dd></div>' : '') +
+              (p.soDoGiaiPhau ? '<div><dt>📍 Mốc giải phẫu</dt><dd>' + esc(p.soDoGiaiPhau) + '</dd></div>' : '') +
+              (p.chongXaoAnh ? '<div class="warn"><dt>Chống xảo ảnh</dt><dd>' + esc(p.chongXaoAnh) + '</dd></div>' : '') +
+              (p.ghiChu ? '<div><dt>Ghi chú</dt><dd>' + esc(p.ghiChu) + '</dd></div>' : '') +
+            '</dl>' +
+            '<div class="plane-visual">' +
+              (isMRI ? '<figure class="plane-schema" title="Bấm để phóng to">' + planeDiagramSvg(fam, mp) + '<figcaption>Sơ đồ định vị (minh họa)</figcaption></figure>' : '') +
+              '<div class="plane-imgs">' +
+                imgs.map(function (im, j) {
+                  var src = safeImg(im.src || im.url || "");
+                  var cap = im.caption || im.chuThich || ("Ảnh định vị " + (j + 1));
+                  return src ? '<figure class="plane-img" data-idx="' + j + '" data-src="' + esc(src) + '" data-cap="' + esc(cap) + '"><img src="' + esc(src) + '" alt="' + esc(cap) + '" loading="lazy"><figcaption>' + esc(cap) + '</figcaption></figure>' : '';
+                }).join("") +
+                (imgs.length ? '' : '<div class="plane-noimg admin-only">Chưa có ảnh định vị thực tế — bấm 📷 / 🖼️ để thêm.</div>') +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</article>';
     });
@@ -951,19 +1054,42 @@
     return h + '</div></div></div>';
   }
 
-  /* Sau khi vẽ bài: mục lục phần 4 + phóng to ảnh minh họa mặt phẳng */
+  /* Sau khi vẽ bài: thanh điều hướng nhanh, mục lục phần 4, phóng to ảnh (gọi nhiều lần vẫn an toàn) */
+  var QUICK_LABEL = { dinhnghia: "Định nghĩa", thongso: "Thông số", chidinh: "Chỉ định", quytrinh: "Quy trình & lát cắt", bangkiem: "Bảng kiểm" };
   function bindDetailExtras(mainPanel) {
+    if (!mainPanel) return;
+    var old = mainPanel.querySelector(".detail-quicknav"); if (old) old.remove();
+    var cards = Array.prototype.slice.call(mainPanel.querySelectorAll(".learning-step-card"));
+    if (cards.length > 2) {
+      var nav = document.createElement("nav");
+      nav.className = "detail-quicknav"; nav.setAttribute("aria-label", "Đi nhanh tới phần");
+      cards.forEach(function (c, i) {
+        if (!c.id) c.id = "sec_" + i + "_" + Math.random().toString(36).slice(2, 6);
+        var num = c.querySelector(".step-badge-title .num"), h3 = c.querySelector(".step-badge-title h3");
+        var lbl = QUICK_LABEL[c.getAttribute("data-sec")] ||
+          (h3 ? h3.textContent.replace(/\(.*$/, "").trim().toLowerCase().replace(/^./, function (m) { return m.toUpperCase(); }).slice(0, 32) : "Phần " + (i + 1));
+        var b = document.createElement("button");
+        b.type = "button"; b.innerHTML = (num ? "<b>" + esc(num.textContent) + "</b> " : "") + esc(lbl);
+        b.addEventListener("click", function () { c.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        nav.appendChild(b);
+      });
+      var head = mainPanel.querySelector(".detail-header");
+      if (head && head.parentNode === mainPanel) head.insertAdjacentElement("afterend", nav); else mainPanel.insertBefore(nav, mainPanel.firstChild);
+    }
     mainPanel.querySelectorAll("[data-jump]").forEach(function (b) {
+      if (b._bound) return; b._bound = true;
       b.addEventListener("click", function () {
         var t = document.getElementById(b.getAttribute("data-jump"));
         if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
-    mainPanel.querySelectorAll(".plane-img").forEach(function (fig) {
+    mainPanel.querySelectorAll(".plane-img, .plane-schema").forEach(function (fig) {
+      if (fig._bound) return; fig._bound = true;
       var im = fig.querySelector("img");
       if (im) im.addEventListener("error", function () { fig.classList.add("broken"); });
       fig.addEventListener("click", function (e) {
         if (e.target.closest(".gc-admin")) return;
+        if (fig.classList.contains("plane-schema")) { fig.classList.toggle("zoom"); return; }
         if (!fig.classList.contains("broken")) showLightbox(fig.getAttribute("data-src"), fig.getAttribute("data-cap"));
       });
     });
@@ -1017,7 +1143,7 @@
           '<span class="badge-mod" style="background:#f1f5f9;color:#334155;">Bệnh viện Vĩnh Phúc VPI</span>' +
         '</div>' +
         '<h2>' + esc(item.ten) + '</h2>' +
-        (item.nguon ? '<p>Tài liệu tham chiếu chuyên môn: <i>' + esc(item.nguon) + '</i></p>' : '') +
+        (item.nguon ? '<p>Tài liệu tham chiếu chuyên môn: <i>' + esc(item.nguon) + '</i>' + (item.nguonUrl ? ' · <a href="' + esc(item.nguonUrl) + '" target="_blank" rel="noopener">Xem bài gốc & ảnh định vị ↗</a>' : '') + '</p>' : '') +
       '</div>';
 
     // =========================================================================
@@ -1247,7 +1373,7 @@
     var beamSecs = beamRe ? allSteps.filter(function (sec) { return beamRe.test(sec.tieuDe || ""); }) : [];
     var stepSecs = allSteps.filter(function (sec) { return beamSecs.indexOf(sec) === -1; });
     var beamImgs = Array.isArray(item.anhHuongTia) ? item.anhHuongTia : [];
-    var planes = Array.isArray(item.huongDatCat) ? item.huongDatCat : ((mriMasterPlan && mriMasterPlan.huongDatCat) || []);
+    var planes = Array.isArray(item.huongDatCat) ? item.huongDatCat : ((mriMasterPlan && mriMasterPlan.huongDatCat) || item.huongDatCatThamKhao || []);
     var planesShared = !Array.isArray(item.huongDatCat) && planes.length > 0;
     var qualityText = (typeof item.tieuChuan === "string" && item.tieuChuan.trim()) ? item.tieuChuan : (modPrinciple ? modPrinciple.tieuChuanChatLuong : "");
     var artifacts = Array.isArray(item.xaoAnh) ? item.xaoAnh : ((modPrinciple && modPrinciple.xaoAnhThuongGap) || []);
@@ -1287,7 +1413,7 @@
         '<section class="s4-block" id="s4b_' + esc(item.id) + '">' +
           '<h4 class="s4-title"><span>' + subNo.s4b + '</span> ' + esc(isMRI ? "Hướng đặt lát cắt theo từng mặt phẳng" : (isCT ? "Hướng cắt & mặt phẳng tái tạo" : "Hướng tia & mặt phẳng khảo sát")) + '</h4>' +
           renderBeamBlock(item, beamSecs, beamImgs, isXray ? "xq" : (isCT ? "ct" : "mri")) +
-          renderPlanesInner(planes, planesShared, isAdminView, isMRI);
+          renderPlanesInner(planes, planesShared, isAdminView, isMRI, famOf(item), isMRI ? item.nguonUrl : "");
       html += '</section>';
     }
 
@@ -1355,7 +1481,7 @@
     if (vPlanes.length || vImgs.length || isAdm) {
       blocks.push([kind === "mri" ? "Hướng đặt lát cắt theo từng mặt phẳng" : (kind === "ct" ? "Hướng cắt & mặt phẳng tái tạo" : "Hướng tia & mặt phẳng khảo sát"),
         '<div class="s4-block" id="s4b_' + esc(item.id) + '">' + renderBeamBlock(item, [], vImgs, kind) +
-        renderPlanesInner(vPlanes, !Array.isArray(item.huongDatCat) && vPlanes.length > 0, isAdm, kind === "mri") + '</div>']);
+        renderPlanesInner(vPlanes, !Array.isArray(item.huongDatCat) && vPlanes.length > 0, isAdm, kind === "mri", famOf(item), "") + '</div>']);
     }
     if (item.thuocCanQuang) blocks.push(["Thuốc cản quang / đối quang từ", '<p class="vpi-p">' + esc(item.thuocCanQuang) + '</p>']);
     if (ly) blocks.push(["Lưu ý an toàn & kỹ thuật", ly]);
@@ -2908,7 +3034,7 @@
       showItemDetail(itemId);
     },
     findItem: findItemById,
-    masterPlanFor: function (itemId) { var it = findItemById(itemId); var p = findMriMasterPlan(it); return p && p.huongDatCat ? JSON.parse(JSON.stringify(p.huongDatCat)) : []; },
+    masterPlanFor: function (itemId) { var it = findItemById(itemId); var p = findMriMasterPlan(it); var src = (p && p.huongDatCat) || (it && it.huongDatCatThamKhao) || []; return JSON.parse(JSON.stringify(src)); },
     principleFor: function (itemId) {
       var it = findItemById(itemId) || {}, kn = window.SOTAY_CLINICAL_KNOWLEDGE || {};
       var k = it.modality === "X-quang" ? "xray" : it.modality === "CT" ? "ct" : it.modality === "MRI" ? "mri" : "";

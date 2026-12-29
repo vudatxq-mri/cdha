@@ -33,7 +33,7 @@ window.SOTAY_TAIBIEN = {
         xuTri: [
           "TIÊM BẮP NGAY ADRENALIN 1mg/1ml (Mặt trước ngoài đùi):\n" +
           "   - Người lớn: Tiêm bắp 1/2 ống (0.5 ml = 0.5 mg).\n" +
-          "   - Trẻ em: Tiêm bắp 0.01 mg/kg (tối đa 0.3 ml ở trẻ nhỏ, 0.5 ml ở trẻ lớn).\n" +
+          "   - Trẻ em: (TT 51/2017) < 10 kg: 0.2 ml; khoảng 10 kg: 0.25 ml; khoảng 20 kg: 0.3 ml; > 30 kg: 0.5 ml.\n" +
           "   - Sau 3 - 5 phút nếu triệu chứng chưa giảm: TIÊM BẮP LẶP LẠI LIỀU THỨ 2.",
           "Đặt bệnh nhân nằm ngửa đầu bằng, hai chân kê cao (nếu nôn cho nằm nghiêng an toàn).",
           "Thở oxy mask 6 - 8 lít/phút.",
@@ -69,12 +69,13 @@ window.SOTAY_TAIBIEN = {
         ]
       }
     ],
+    // Theo Thông tư 51/2017/TT-BYT, Phụ lục III, mục IV.1
     bangLieuAdrenalinTheoCanNang: [
-      { canNang: "< 10 kg (Trẻ sơ sinh/nhũ nhi)", lieuBapMg: "0.1 mg", lieuBapMl: "0.1 ml (1/10 ống)", bomTiem: "Dùng bơm tiêm 1ml (bơm tiêm lao) để chia vạch chính xác" },
-      { canNang: "10 – 19 kg", lieuBapMg: "0.15 mg", lieuBapMl: "0.15 ml (khoảng 1/7 ống)", bomTiem: "Bơm tiêm 1ml" },
-      { canNang: "20 – 29 kg", lieuBapMg: "0.2 mg", lieuBapMl: "0.2 ml (1/5 ống)", bomTiem: "Bơm tiêm 1ml" },
-      { canNang: "30 – 49 kg", lieuBapMg: "0.3 mg", lieuBapMl: "0.3 ml (1/3 ống)", bomTiem: "Bơm tiêm 1ml hoặc 3ml" },
-      { canNang: ">= 50 kg (Người lớn)", lieuBapMg: "0.5 – 1.0 mg", lieuBapMl: "0.5 – 1.0 ml (1/2 đến 1 ống nguyên)", bomTiem: "Bơm tiêm 1ml - 3ml tiêm bắp sâu mặt trước ngoài đùi" }
+      { canNang: "< 10 kg (Trẻ sơ sinh/nhũ nhi)", lieuBapMg: "0.2 mg", lieuBapMl: "0.2 ml (1/5 ống)", bomTiem: "Bơm tiêm 1ml để chia vạch chính xác" },
+      { canNang: "Khoảng 10 kg (10 – dưới 20 kg)", lieuBapMg: "0.25 mg", lieuBapMl: "0.25 ml (1/4 ống)", bomTiem: "Bơm tiêm 1ml" },
+      { canNang: "Khoảng 20 kg (20 – 30 kg)", lieuBapMg: "0.3 mg", lieuBapMl: "0.3 ml (1/3 ống)", bomTiem: "Bơm tiêm 1ml" },
+      { canNang: "Trẻ > 30 kg", lieuBapMg: "0.5 mg", lieuBapMl: "0.5 ml (1/2 ống)", bomTiem: "Bơm tiêm 1ml" },
+      { canNang: "Người lớn", lieuBapMg: "0.5 – 1.0 mg", lieuBapMl: "0.5 – 1.0 ml (1/2 đến 1 ống)", bomTiem: "Bơm tiêm 1ml - 3ml tiêm bắp sâu mặt trước ngoài đùi" }
     ]
   },
 
